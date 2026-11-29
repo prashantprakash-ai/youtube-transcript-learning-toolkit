@@ -1,0 +1,19 @@
+# your captured content and personal data stay local (anchored to the repo root so demo/ is kept)
+/sources/
+/briefs/
+/metadata/
+/exports/
+/synthesis/
+/transcripts/
+/learning/
+/applied/
+/INDEX.md
+/output/
+/input/
+*.db
+*.sqlite
+cookies*
+*.cookies
+.env
+.DS_Store
+__pycache__/

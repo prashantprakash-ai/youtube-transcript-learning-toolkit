@@ -1,0 +1,297 @@
+<meta charset="utf-8">
+<title>Learning Library</title>
+<style>
+/* Layout: lens switch (Themes, Authors, Months) over a grid of group cards. Each group opens to a written summary and its own video list. */
+:root{
+  --bg:#f5f4f1;--surface:#ffffff;--raise:#faf9f7;--fg:#1b1b1f;--muted:#66666e;--faint:#9a9aa2;--line:rgba(27,27,31,.11);
+  --accent:#1f4fd8;--accent-fg:#fff;--tint:rgba(31,79,216,.09);--chip:rgba(27,27,31,.06);
+  --ok:#17803d;--okbg:rgba(23,128,61,.12);--warn:#a85f00;--warnbg:rgba(168,95,0,.13);
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;--serif:"New York",Charter,"Iowan Old Style",Georgia,serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0c0c0e;--surface:#17171a;--raise:#1d1d21;--fg:#f2f2f4;--muted:#a1a1aa;--faint:#70707a;--line:rgba(242,242,244,.12);
+  --accent:#7aa2ff;--tint:rgba(122,162,255,.16);--chip:rgba(242,242,244,.09);
+  --ok:#3ddc84;--okbg:rgba(61,220,132,.14);--warn:#ffb340;--warnbg:rgba(255,179,64,.15);color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0c0c0e;--surface:#17171a;--raise:#1d1d21;--fg:#f2f2f4;--muted:#a1a1aa;--faint:#70707a;--line:rgba(242,242,244,.12);
+  --accent:#7aa2ff;--tint:rgba(122,162,255,.16);--chip:rgba(242,242,244,.09);
+  --ok:#3ddc84;--okbg:rgba(61,220,132,.14);--warn:#ffb340;--warnbg:rgba(255,179,64,.15);color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 var(--font);margin:0;padding-inline:16px;padding-block:24px 80px;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+main{max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{margin:6px 0 0;font:600 clamp(28px,6vw,38px)/1.12 var(--serif);letter-spacing:-.02em;text-wrap:balance}
+h2{margin:0;font-size:13px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+p{margin:0}
+.sub{color:var(--muted);margin-top:8px;max-width:62ch}
+.mock{font-size:12px;color:var(--warn);background:var(--warnbg);border-radius:10px;padding:8px 12px}
+.glance{font:400 clamp(18px,3.4vw,20px)/1.5 var(--serif)}
+.glance b{font-weight:600}
+.lens{display:inline-flex;background:var(--chip);border-radius:12px;padding:3px;align-self:flex-start}
+.lens button{border:0;background:none;padding:8px 18px;border-radius:9px;font-weight:550;color:var(--muted)}
+.lens button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}
+.gc{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;text-align:left;display:flex;flex-direction:column;gap:10px;min-width:0}
+.gc:hover{border-color:var(--accent)}
+.gc h3{margin:0;font-size:18px;letter-spacing:-.015em;line-height:1.25;text-wrap:balance}
+.gc .big{font:600 30px/1 var(--serif);letter-spacing:-.02em}
+.gc .big small{font:400 13px var(--font);color:var(--muted);margin-left:6px}
+.gc .line{font-size:14px;color:var(--muted)}
+.gc .state{font-size:12px;color:var(--muted)}
+.bar{height:6px;border-radius:99px;background:var(--chip);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok)}
+.tag{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;border-radius:6px;padding:2px 8px;background:var(--chip);color:var(--muted);display:inline-block}
+.tag.ok{background:var(--okbg);color:var(--ok)}.tag.warn{background:var(--warnbg);color:var(--warn)}
+.back{border:0;background:none;color:var(--accent);font-weight:600;padding:4px 0;align-self:flex-start;min-height:36px}
+.sec{display:flex;flex-direction:column;gap:12px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.bottom{font:400 clamp(18px,3.6vw,21px)/1.5 var(--serif)}
+.bottom b{font-weight:600}
+.facts{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--muted)}
+.pillrow{display:flex;gap:8px;flex-wrap:wrap}
+.pill{border:0;background:var(--chip);border-radius:999px;padding:3px 11px;font-size:13px}
+.pill.link{background:var(--tint);color:var(--accent);font-weight:600}
+details.v{background:var(--surface);border:1px solid var(--line);border-radius:16px}
+details.v summary{list-style:none;cursor:pointer;padding:14px;display:flex;flex-direction:column;gap:5px}
+details.v summary::-webkit-details-marker{display:none}
+details.v[open] summary{border-bottom:1px solid var(--line)}
+.t{font-weight:600;line-height:1.3}
+.m{font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:3px 10px;align-items:center}
+.take{font-size:15px;color:var(--fg)}
+.body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px}
+.body h4{margin:0;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.body ul{margin:4px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:15px}
+.body a{color:var(--accent)}
+.todo{list-style:none;padding-left:0!important}
+.cmd{font:13px ui-monospace,"SF Mono",Menlo,monospace;background:var(--chip);border-radius:10px;padding:8px 12px}
+.act{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:9px 14px;font-weight:600;font-size:14px}
+.btn.pri{background:var(--accent);border-color:transparent;color:var(--accent-fg)}
+.how{font-size:14px;color:var(--muted)}
+.how table{border-collapse:collapse;width:100%;font-size:13px;margin-top:8px}
+.how td{padding:5px 0;border-top:1px solid var(--line);vertical-align:top}
+.how td:first-child{font-weight:600;color:var(--fg);padding-right:12px;white-space:nowrap}
+.copyrow{display:flex;gap:8px;flex-wrap:wrap}
+.tabs{display:inline-flex;background:var(--chip);border-radius:10px;padding:2px;align-self:flex-start}
+.tabs button{border:0;background:none;padding:6px 14px;border-radius:8px;font-size:14px;color:var(--muted)}
+.tabs button[aria-pressed="true"]{background:var(--surface);color:var(--fg);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.txbox{white-space:pre-wrap;font:14px/1.6 var(--font);max-height:380px;overflow:auto;background:var(--raise);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-wrap:anywhere}
+.kv{display:grid;grid-template-columns:110px minmax(0,1fr);gap:6px 12px;font-size:14px}
+.kv dt{color:var(--muted)}.kv dd{margin:0;overflow-wrap:anywhere}
+textarea.raw{width:100%;min-height:140px;font:12px/1.5 ui-monospace,Menlo,monospace;background:var(--raise);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:10px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chips button{border:1px solid var(--line);background:var(--raise);border-radius:999px;padding:6px 14px;font-size:14px}
+.chips button[aria-pressed="true"]{background:var(--tint);border-color:transparent;color:var(--accent);font-weight:650}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:99px;font-size:14px;font-weight:600;z-index:30}
+.toast[hidden]{display:none}
+.take.from{color:var(--muted);font-size:14px}
+.nsec{display:flex;flex-direction:column;gap:4px}
+.gname{font-weight:650;margin-top:8px}
+.claims{list-style:none;padding-left:0!important}
+.cl{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border-radius:6px;padding:1px 7px;background:var(--chip);color:var(--muted)}
+.cl.solid,.cl.plausible{background:var(--okbg);color:var(--ok)}
+.cl.unverified,.cl.contested,.cl.anecdote,.cl.promotional{background:var(--warnbg);color:var(--warn)}
+details.subsection{border:1px solid var(--line);border-radius:10px;padding:0;margin:8px 0;display:block}
+details.subsection>summary{cursor:pointer;padding:12px 14px;font-weight:650;min-height:44px;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:16px}
+details.subsection[open]>summary{border-bottom:1px solid var(--line)}
+details.subsection>.section-content{padding:10px 14px}
+details.subsection ul{margin:0;padding-left:22px}details.subsection li+li{margin-top:9px}
+details.subsection>summary::-webkit-details-marker{display:none}
+details.subsection>summary::marker{content:""}
+details.subsection>summary::after{content:"+";font-size:20px;font-weight:400;line-height:1;color:var(--muted);flex:none}
+details.subsection[open]>summary::after{content:"−"}
+</style>
+<script type="application/json" id="d">/*JSON*/</script>
+<script type="application/json" id="tx">/*TX*/</script>
+<script type="application/json" id="sm">/*SUMMARIES*/</script>
+<main id="app"></main>
+<div class="toast" id="toast" role="status" hidden></div>
+<script type="module">
+/*DATA*/
+const V=JSON.parse(document.getElementById("d").textContent);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const mins=s=>{if(!s)return 0;const p=String(s).split(":").map(Number);return p.length===3?p[0]*60+p[1]+p[2]/60:p.length===2?p[0]+p[1]/60:p[0]/60};
+const fmtH=m=>m>=60?(m/60).toFixed(1)+" h":Math.round(m)+" min";
+const MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const monthName=k=>{const[y,m]=k.split("-");return MON[+m-1]+" "+y};
+const short=c=>c.split("|")[0].trim();
+const SUMMARY=JSON.parse(document.getElementById("sm").textContent);
+const GROUPS={theme:{},author:{},month:{}};
+V.forEach(v=>{
+  (GROUPS.theme[v.theme]=GROUPS.theme[v.theme]||[]).push(v);
+  const a=short(v.channel);(GROUPS.author[a]=GROUPS.author[a]||[]).push(v);
+  const m=(v.captured||"").slice(0,7)||"unknown";(GROUPS.month[m]=GROUPS.month[m]||[]).push(v);
+});
+
+const fmt=n=>n.toLocaleString("en-US");
+const TXD=JSON.parse(document.getElementById("tx").textContent);
+const TX={};
+function collapsible(label,node){
+  const d=el("details","subsection");d.open=label==="Key takeaways";
+  d.appendChild(el("summary",null,label));const content=el("div","section-content");content.appendChild(node);d.appendChild(content);return d;
+}
+function synthesisBullets(card,label,items){
+  if(!items||!items.length)return;
+  const list=el("ul");items.forEach(t=>list.appendChild(el("li",null,t)));card.appendChild(collapsible(label,list));
+}
+function synthesisSections(card,sm){
+  synthesisBullets(card,"Key takeaways",sm.takeaways);
+  synthesisBullets(card,"Where videos agree",sm.agreements);
+  synthesisBullets(card,"Differences and tradeoffs",sm.disagreements);
+  synthesisBullets(card,"Gaps",Array.isArray(sm.gaps)?sm.gaps:[sm.gaps]);
+  if(sm.basis)card.appendChild(el("p","how",sm.basis));
+}
+function loadTx(id){if(TX[id]!=null)return TX[id];try{TX[id]=TXD[id]||"(transcript missing)"}catch(e){TX[id]="(could not load the transcript)"}return TX[id]}
+function metaText(v){return ["Title: "+v.title,"Channel: "+short(v.channel),"Length: "+v.duration,"Uploaded: "+(v.uploaded||"unknown"),"Views: "+v.views,"Captured: "+v.captured,"Link: "+v.url,"Video ID: "+v.id,"Topics: "+(v.topics.join(", ")||"none"),"Transcript words: "+v.words,"Description: "+v.desc].join("\n")}
+async function oneText(v,what){const m=metaText(v);if(what==="meta")return m;const t=await loadTx(v.id);return what==="tx"?t:m+"\n\nTranscript:\n\n"+t}
+function toast(m){const t=document.getElementById("toast");t.textContent=m;t.hidden=false;clearTimeout(toast.k);toast.k=setTimeout(()=>t.hidden=true,2200)}
+async function copyAsync(p){try{if(window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write){await navigator.clipboard.write([new ClipboardItem({"text/plain":p.then(x=>new Blob([x],{type:"text/plain"}))})]);return true}const x=await p;await navigator.clipboard.writeText(x);return true}catch(e){return false}}
+function copyBtn(label,getText,panel,cls){const b=el("button",cls||"btn",label);b.type="button";b.onclick=async()=>{const p=Promise.resolve().then(getText);const ok=await copyAsync(p);if(ok){toast("Copied");panel.hidden=true}else{const t=await p;panel.textContent="";panel.appendChild(el("p","how","Copying was blocked here. Select all and copy:"));const ta=el("textarea","raw");ta.readOnly=true;ta.value=t;panel.appendChild(ta);panel.hidden=false;ta.select()}};return b}
+function videoBody(v){
+  const body=el("div","body"),panel=el("div");panel.hidden=true;
+  const row=el("div","copyrow");
+  row.appendChild(copyBtn("Copy transcript · "+fmt(v.words)+" words",()=>oneText(v,"tx"),panel,"btn pri"));
+  row.appendChild(copyBtn("Copy details",()=>oneText(v,"meta"),panel));
+  row.appendChild(copyBtn("Copy both",()=>oneText(v,"both"),panel));
+  body.appendChild(row);body.appendChild(panel);
+  const tabs=el("div","tabs"),pane=el("div");tabs.setAttribute("role","group");
+  const names=[["notes","Notes"],["tx","Transcript"],["det","Details"]];
+  const show=async k=>{
+    tabs.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.k===k)));pane.textContent="";
+    if(k==="tx"){const bx=el("div","txbox","Loading…");pane.appendChild(bx);bx.textContent=await loadTx(v.id)}
+    else if(k==="det"){const dl=el("dl","kv");[["Channel",short(v.channel)],["Length",v.duration],["Uploaded",v.uploaded||"unknown"],["Views",fmt(v.views||0)],["Captured",v.captured],["Link",v.url],["Video ID",v.id],["Topics",v.topics.join(", ")||"none"],["Description",v.desc]].forEach(([a,b])=>{dl.appendChild(el("dt",null,a));dl.appendChild(el("dd",null,b))});pane.appendChild(dl)}
+    else{
+      if(v.brief){
+        const B=v.brief;
+        const sec=(label,node)=>pane.appendChild(collapsible(label,node));
+        const ul=(items,cls)=>{const u=el("ul",cls||"");items.forEach(i=>u.appendChild(el("li",null,typeof i==="string"?i:i.t)));return u};
+        const grouped=items=>{const d=el("div");let cur=null;items.forEach(i=>{if(typeof i==="string"&&i[0]==="\u00a7"){d.appendChild(el("div","gname",i.slice(1)));cur=el("ul");d.appendChild(cur)}else{if(!cur){cur=el("ul");d.appendChild(cur)}cur.appendChild(el("li",null,i))}});return d};
+        const takeaways=(B.takeaways&&B.takeaways.length)?B.takeaways:(B.points&&B.points.length?B.points.slice(0,5):(B.takeaway?[B.takeaway]:[]));
+        if(takeaways.length)sec("Key takeaways",ul(takeaways));
+        if(B.outcome)sec("Outcome it serves",el("p",null,B.outcome));
+        if(B.summary)sec("Summary",el("p",null,B.summary));
+        if(B.discussed&&B.discussed.length)sec("What was taught",ul(B.discussed));
+        if(B.concepts&&B.concepts.length)sec("Key concepts and terms",grouped(B.concepts));
+        if(B.frameworks&&B.frameworks.length)sec("Frameworks and models",grouped(B.frameworks));
+        if(B.examples&&B.examples.length)sec("Examples and stories",grouped(B.examples));
+        if(B.points&&B.points.length)sec("Key points",ul(B.points));
+        if(B.claims&&B.claims.length){const u=el("ul","claims");B.claims.forEach(c=>{const m=String(c).match(/^\[(\w+)\]\s*(.*)$/);const li=el("li");if(m){li.appendChild(el("span","cl "+m[1].toLowerCase(),m[1]));li.appendChild(document.createTextNode(" "+m[2]))}else li.textContent=c;u.appendChild(li)});sec("Claims to check",u)}
+        if(B.pitfalls&&B.pitfalls.length)sec("Pitfalls and counterpoints",ul(B.pitfalls));
+        if(B.apply&&B.apply.length)sec("What to apply",ul(B.apply));
+        if(B.actions&&B.actions.length){const u=el("ul","todo");B.actions.forEach(x=>u.appendChild(el("li",null,(x.done?"\u2713 ":"\u25cb ")+x.t)));sec("Action items",u)}
+      } else pane.appendChild(el("p","how","No notes yet. Say \"brief this video\" and the takeaway, key points and actions appear here. The transcript and details are already available."));
+    }
+  };
+  names.forEach(([k,l])=>{const b=el("button",null,l);b.type="button";b.dataset.k=k;b.onclick=()=>show(k);tabs.appendChild(b)});
+  body.appendChild(tabs);body.appendChild(pane);
+  const lk=el("a",null,"Watch on YouTube ↗");lk.href=v.url;lk.target="_blank";lk.rel="noopener";body.appendChild(lk);
+  show("notes");return body;
+}
+const INSTR="Teach me from the material below: one idea at a time, check my understanding, connect each idea to my real work, say where the videos agree or differ, and flag claims stated without sources. Cite the video number.";
+function copyPanel(vs,name){
+  const sec=el("section","sec");sec.appendChild(el("h2",null,"Copy this group"));
+  const card=el("div","card"),o={ins:true,meta:true,tx:true},panel=el("div");panel.hidden=true;
+  const chips=el("div","chips"),info=el("p","how"),btnrow=el("div","copyrow");
+  const size=()=>(o.ins?80:0)+(o.meta?vs.length*70:0)+(o.tx?vs.reduce((n,v)=>n+v.words,0):0)+vs.length*8;
+  const draw=()=>{
+    chips.textContent="";[["ins","Tutor instructions"],["meta","Details and links"],["tx","Full transcripts"]].forEach(([k,l])=>{const b=el("button",null,l);b.type="button";b.setAttribute("aria-pressed",String(o[k]));b.onclick=()=>{o[k]=!o[k];draw()};chips.appendChild(b)});
+    const n=size();info.textContent="About "+fmt(n)+" words for "+vs.length+" videos."+(n>15000?" That is large. The real app writes it as numbered parts and a file you can attach.":"");
+  };
+  const build=async()=>{
+    const parts=[];if(o.ins)parts.push("# "+name+" ("+vs.length+" videos)\n\n"+INSTR);
+    for(let i=0;i<vs.length;i++){const v=vs[i];let s="## Video "+(i+1)+": "+v.title;if(o.meta)s+="\n"+metaText(v);if(o.tx)s+="\n\nTranscript:\n\n"+await loadTx(v.id);parts.push(s)}
+    return parts.join("\n\n---\n\n");
+  };
+  draw();card.appendChild(chips);card.appendChild(info);
+  btnrow.appendChild(copyBtn("Copy for ChatGPT or Claude",build,panel,"btn pri"));card.appendChild(btnrow);card.appendChild(panel);
+  sec.appendChild(card);return sec;
+}
+const S={lens:"theme",open:null};
+const hours=vs=>vs.reduce((n,v)=>n+mins(v.duration),0);
+
+function keysFor(lens){
+  if(lens==="theme")return Object.keys(GROUPS.theme).sort((a,b)=>GROUPS.theme[b].length-GROUPS.theme[a].length||a.localeCompare(b));
+  if(lens==="month")return Object.keys(GROUPS.month).sort().reverse();
+  const ks=Object.keys(GROUPS.author).filter(k=>GROUPS.author[k].length>1).sort((a,b)=>GROUPS.author[b].length-GROUPS.author[a].length);
+  return ks.concat(["__single"]);
+}
+function groupList(lens,k){
+  if(k==="__single")return Object.keys(GROUPS.author).filter(x=>GROUPS.author[x].length===1).flatMap(x=>GROUPS.author[x]);
+  return GROUPS[lens][k];
+}
+function nameOf(lens,k){return k==="__single"?"Channels with one video":lens==="month"?monthName(k):k}
+
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function home(app){
+  const hdr=el("header");hdr.appendChild(el("div","eyebrow","Your library"));hdr.appendChild(el("h1",null,"Everything you've watched and learned"));
+  app.appendChild(hdr);
+  app.appendChild(el("p","mock","Built __BUILT__. Groups without a written summary show what is waiting for one."));
+  const overview=SUMMARY["library:all"];if(overview){const c=el("section","card");c.appendChild(el("h2",null,"Across videos · synthesis"));synthesisSections(c,overview);app.appendChild(c);}
+  const tot=hours(V),top=Object.values(GROUPS.author).sort((a,b)=>b.length-a.length)[0],brf=V.filter(v=>v.brief).length;
+  const g=el("p","glance");
+  const hrs=Math.round(tot/60);g.innerHTML="<b>"+V.length+(V.length===1?" video, ":" videos, ")+hrs+(hrs===1?" hour.":" hours.")+"</b> "+Math.round(top.length/V.length*100)+"% of it is from "+esc(top[0].channel||"one channel")+". "+brf+(brf===1?" video has":" videos have")+" notes"+(V.length>brf?"; the other "+(V.length-brf)+" are saved but not yet read for you.":".");
+  app.appendChild(g);
+  const lens=el("div","lens");lens.setAttribute("role","group");lens.setAttribute("aria-label","Group by");
+  [["theme","Themes"],["author","Authors"],["month","Months"]].forEach(([k,l])=>{const b=el("button",null,l);b.type="button";b.setAttribute("aria-pressed",String(S.lens===k));b.onclick=()=>{S.lens=k;render()};lens.appendChild(b)});
+  app.appendChild(lens);
+  const grid=el("div","grid");
+  keysFor(S.lens).forEach(k=>{
+    const vs=groupList(S.lens,k),b=vs.filter(v=>v.brief).length;
+    const c=el("button","gc");c.type="button";c.onclick=()=>{S.open=[S.lens,k];render();window.scrollTo(0,0)};
+    c.appendChild(el("h3",null,nameOf(S.lens,k)));
+    const big=el("div","big",String(vs.length));big.appendChild(el("small",null,"videos · "+fmtH(hours(vs))));c.appendChild(big);
+    const sm=SUMMARY[S.lens+":"+k];
+    c.appendChild(el("p","line",sm?sm.line:(b?b+" briefed. Synthesis not written yet.":"Not read for you yet. "+vs.slice(0,2).map(v=>v.title.split(":")[0].slice(0,36)).join("; ")+(vs.length>2?"…":""))));
+    const bar=el("div","bar");const i=el("i");i.style.width=Math.round(b/vs.length*100)+"%";bar.appendChild(i);c.appendChild(bar);
+    c.appendChild(el("div","state",b+" of "+vs.length+" briefed"));
+    grid.appendChild(c);
+  });
+  app.appendChild(grid);
+  const how=el("div","how");
+  const tags=new Set(V.flatMap(v=>v.topics));
+  const rows=Object.keys(GROUPS.theme).map(t=>{const ts=[...new Set(GROUPS.theme[t].flatMap(v=>v.topics))].sort().join(", ");return "<tr><td>"+t+"</td><td>"+ts+"</td></tr>"}).join("");
+  how.innerHTML="<b>Why themes, not tags.</b> Your videos carry "+tags.size+" separate topic tags, many used once. Claude Code groups videos by meaning into "+Object.keys(GROUPS.theme).length+" themes and keeps the raw tags underneath. A new video starts as Unsorted until it is placed.<table>"+rows+"</table>";
+  app.appendChild(how);
+}
+
+function group(app){
+  const [lens,k]=S.open,vs=groupList(lens,k).slice().sort((a,b)=>(b.captured||"").localeCompare(a.captured||"")),b=vs.filter(v=>v.brief).length;
+  const back=el("button","back","‹ Library");back.type="button";back.onclick=()=>{S.open=null;render();window.scrollTo(0,0)};app.appendChild(back);
+  const hdr=el("header");hdr.appendChild(el("div","eyebrow",{theme:"Theme",author:"Author or channel",month:"Month"}[lens]));hdr.appendChild(el("h1",null,nameOf(lens,k)));
+  const f=el("div","facts");[vs.length+" videos",fmtH(hours(vs)),b+" briefed",new Set(vs.map(v=>short(v.channel))).size+" channel"+(new Set(vs.map(v=>short(v.channel))).size>1?"s":"")].forEach(x=>f.appendChild(el("span",null,x)));
+  hdr.appendChild(f);app.appendChild(hdr);
+  const sm=SUMMARY[lens+":"+k];
+  const dg=el("section","sec");dg.appendChild(el("h2",null,"What this group adds up to"));
+  const card=el("div","card");
+  if(sm){synthesisBullets(card,"Across-video synthesis",sm.bottom);synthesisSections(card,{...sm,takeaways:[]})}
+  else{card.appendChild(el("p","bottom",b?"Briefs exist for "+b+" of "+vs.length+". The written synthesis has not been generated yet.":"Nobody has read these for you yet. Claude Code reads the "+vs.length+" transcripts once, writes a short brief for each, then writes this summary."));
+    card.appendChild(el("p","how","Say: "+(b?"synthesize ":"brief the ")+nameOf(lens,k).toLowerCase()+" videos"))}
+  const takeawayCard=el("div","card");
+  const takeList=el("ul");
+  if(sm&&sm.takeaways&&sm.takeaways.length){sm.takeaways.forEach(t=>takeList.appendChild(el("li",null,t)))}
+  else{vs.filter(v=>v.brief&&v.brief.takeaway).forEach(v=>{const li=el("li");li.appendChild(el("strong",null,v.title+": "));li.appendChild(document.createTextNode(v.brief.takeaway));takeList.appendChild(li)})}
+  takeawayCard.appendChild(collapsible("Key takeaways",takeList.children.length?takeList:el("p","how","Key takeaways will appear when notes are written for these videos.")));
+  dg.appendChild(card);dg.appendChild(takeawayCard);app.appendChild(dg);
+  const act=el("div","act");
+  [["Send this group to ChatGPT or Claude","send the "+nameOf(lens,k).toLowerCase()+" videos to ChatGPT Study"]].forEach(([l,c])=>{const bt=el("button","btn pri",l);bt.type="button";bt.onclick=()=>{cmd.textContent=c;cmd.hidden=false};act.appendChild(bt)});
+  const cmd=el("div","cmd");cmd.hidden=true;
+  const sy=el("button","btn","Synthesize this group");sy.type="button";sy.onclick=()=>{cmd.textContent="synthesize "+nameOf(lens,k).toLowerCase();cmd.hidden=false};act.appendChild(sy);
+  app.appendChild(act);app.appendChild(cmd);app.appendChild(copyPanel(vs,nameOf(lens,k)));
+  const sec=el("section","sec");sec.appendChild(el("h2",null,"Videos in this group · "+vs.length));
+  vs.forEach(v=>{
+    const d=el("details","v");const s=el("summary");s.appendChild(el("div","t",v.title));
+    const m=el("div","m");
+    const a=el("button","pill link",short(v.channel));a.type="button";a.onclick=e=>{e.preventDefault();S.lens="author";S.open=["author",GROUPS.author[short(v.channel)].length>1?short(v.channel):"__single"];render();window.scrollTo(0,0)};
+    m.appendChild(a);m.appendChild(el("span",null,v.duration));m.appendChild(el("span",null,"captured "+v.captured));
+    m.appendChild(el("span","tag "+(v.brief?"ok":"warn"),v.brief?"Briefed":"Not briefed"));s.appendChild(m);
+    if(v.brief&&v.brief.takeaway)s.appendChild(el("div","take",v.brief.takeaway));else if(v.desc)s.appendChild(el("div","take from","From YouTube: "+v.desc.slice(0,150)+(v.desc.length>150?"…":"")));
+    d.appendChild(s);
+    d.appendChild(videoBody(v));sec.appendChild(d);
+  });
+  app.appendChild(sec);
+}
+function render(){const app=document.getElementById("app");app.textContent="";(S.open?group:home)(app)}
+render();
+</script>
